@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="台股帳本">
+<meta name="theme-color" content="#FAF7F1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<title>台股帳本 · Stockbook</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+:root {
+  --bg: #FAF7F1;
+  --bg-2: #F2EDE2;
+  --card: #FFFFFF;
+  --card-2: #F8F4EA;
+  --text: #1A1814;
+  --text-muted: #6B645A;
+  --text-faint: #9A9285;
+  --border: #E5DED1;
+  --border-strong: #C9C0AE;
+  --accent: #B8463A;
+  --accent-soft: #E8B5AF;
+  --down: #3F6B30;
+  --down-soft: #B5CFA6;
+  --gold: #B8893A;
+  --shadow: 0 1px 2px rgba(26,24,20,0.04), 0 8px 24px rgba(26,24,20,0.06);
+  --shadow-lg: 0 4px 12px rgba(26,24,20,0.08), 0 24px 48px rgba(26,24,20,0.12);
+}
+
+[data-theme="dark"] {
+  --bg: #16140F;
+  --bg-2: #1B1914;
+  --card: #211F19;
+  --card-2: #1B1914;
+  --text: #F0EBDF;
+  --text-muted: #8E8779;
+  --text-faint: #5C564B;
+  --border: #2D2A22;
+  --border-strong: #3F3B30;
+  --accent: #E8645A;
+  --accent-soft: #5C2B26;
+  --down: #7CA265;
+  --down-soft: #2D4421;
+  --gold: #D4A55A;
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.4), 0 24px 48px rgba(0,0,0,0.6);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100vh;
+  overscroll-behavior: none;
+  transition: background 0.3s, color 0.3s;
+}
+
+body {
+  background-image: 
+    radial-gradient(circle at 20% 0%, rgba(184,70,58,0.04), transparent 40%),
+    radial-gradient(circle at 90% 100%, rgba(184,137,58,0.04), transparent 40%);
+  background-attachment: fixed;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(232,100,90,0.06), transparent 40%),
+    radial-gradient(circle at 90% 100%, rgba(212,165,90,0.04), transparent 40%);
+}
+
+.serif {
+  font-family: "Noto Serif TC", "Songti TC", serif;
+  font-feature-settings: "kern" 1;
+}
+
+.mono {
+  font-family: "JetBrains Mono", "SF Mono", "Menlo", monospace;
+  font-feature-settings: "tnum" 1, "kern" 1;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+
+/* Layout */
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+  min-height: 100vh;
+}
+
+@media (max-width: 768px) {
+  .app { padding: 16px; }
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.header::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 80px;
+  height: 2px;
+  background: var(--accent);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-zh {
+  font-family: "Noto Serif TC", serif;
+  font-weight: 900;
+  font-size: 32px;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.brand-en {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-top: 6px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+.btn-primary:hover { filter: brightness(0.95); }
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-ghost:hover { background: var(--card-2); }
+.btn-ghost:active { transform: scale(0.97); }
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-icon:hover { background: var(--card-2); }
+.btn-icon:active { transform: scale(0.95); }
+
+.btn-danger {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent-soft);
+}
+.btn-danger:hover { background: var(--accent-soft); }
+
+/* Stat cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.stat-card.highlighted {
+  background: linear-gradient(135deg, var(--card) 0%, var(--card-2) 100%);
+  border-color: var(--border-strong);
+}
+
+.stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 24px;
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.stat-value {
+  font-family: "Noto Serif TC", serif;
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.stat-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.up { color: var(--accent); }
+.down { color: var(--down); }
+.flat { color: var(--text-muted); }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  padding: 12px 18px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: all 0.15s;
+  position: relative;
+}
+
+.tab:hover { color: var(--text); }
+
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
+
+.tab .count {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--card-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-family: "JetBrains Mono", monospace;
+}
+
+.tab.active .count {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Section */
+.section-title {
+  font-family: "Noto Serif TC", serif;
+  font-weight: 700;
+  font-size: 20px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 18px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+/* Tables */
+.table-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  text-align: left;
+  padding: 14px 16px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--card-2);
+  border-bottom: 1px solid var(--border);
+  font-family: "JetBrains Mono", monospace;
+  white-space: nowrap;
+}
+
+.table th.right { text-align: right; }
+.table th.center { text-align: center; }
+
+.table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+.table td.right { text-align: right; font-variant-numeric: tabular-nums; }
+.table td.center { text-align: center; }
+
+.table tbody tr:last-child td { border-bottom: none; }
+.table tbody tr { transition: background 0.1s; }
+.table tbody tr:hover { background: var(--card-2); }
+
+.symbol {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+}
+
+.stock-name {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.tx-type {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: "Noto Serif TC", serif;
+  letter-spacing: 0.1em;
+}
+
+.tx-type.buy {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tx-type.sell {
+  background: var(--down-soft);
+  color: var(--down);
+}
+
+.tx-type.cash {
+  background: var(--card-2);
+  color: var(--gold);
+  border: 1px solid var(--border);
+}
+
+.tx-type.stock {
+  background: var(--card-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+/* Empty state */
+.empty {
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: var(--card-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  font-family: "Noto Serif TC", serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.empty-title {
+  font-family: "Noto Serif TC", serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(26,24,20,0.5);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadein 0.2s ease;
+}
+
+[data-theme="dark"] .modal-backdrop {
+  background: rgba(0,0,0,0.7);
+}
+
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideup {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: slideup 0.2s ease;
+}
+
+.modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
+}
+
+.modal-title {
+  font-family: "Noto Serif TC", serif;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: all 0.15s;
+}
+.modal-close:hover { background: var(--card-2); color: var(--text); }
+
+.modal-body {
+  padding: 20px 24px;
+}
+
+.modal-footer {
+  padding: 16px 24px 20px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+
+/* Form */
+.field {
+  margin-bottom: 16px;
+}
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+}
+
+.field-input,
+.field-select,
+.field-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field-textarea { resize: vertical; min-height: 60px; }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .field-row, .field-row-3 { grid-template-columns: 1fr; }
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-top: 4px;
+}
+
+.field-hint.calc {
+  color: var(--accent);
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toggle (buy/sell) */
+.toggle-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--card-2);
+  border-radius: 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+}
+
+.toggle-btn {
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.15s;
+  color: var(--text-muted);
+}
+
+.toggle-btn.active {
+  background: var(--card);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(26,24,20,0.08);
+}
+
+.toggle-btn.active.buy { color: var(--accent); }
+.toggle-btn.active.sell { color: var(--down); }
+
+/* Holdings detail row */
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.note-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: all 0.15s;
+}
+.icon-btn:hover { background: var(--card-2); color: var(--text); }
+.icon-btn.danger:hover { color: var(--accent); }
+
+/* FAB */
+.fab {
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(184,70,58,0.4);
+  transition: transform 0.15s;
+  z-index: 50;
+}
+.fab:active { transform: scale(0.92); }
+.fab:hover { filter: brightness(0.95); }
+
+@media (min-width: 768px) {
+  .fab { display: none; }
+}
+
+/* Settings cards */
+.settings-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+
+.settings-card-title {
+  font-family: "Noto Serif TC", serif;
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.settings-card-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+/* Dot */
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* Chart */
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+}
+
+.chart-title {
+  font-family: "Noto Serif TC", serif;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  z-index: 200;
+  animation: slideup 0.2s ease;
+}
+
+/* Mobile table view */
+@media (max-width: 640px) {
+  .table thead { display: none; }
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table tr {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table td {
+    padding: 4px 0;
+    border: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+  .table td.right { justify-content: space-between; text-align: left; }
+  .table td::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .table td:first-child::before { display: none; }
+  .table td:first-child { font-weight: 700; padding-bottom: 8px; }
+}
+
+/* Spinner */
+.divider { 
+  height: 1px; 
+  background: var(--border); 
+  margin: 24px 0; 
+}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect, useMemo, useRef, Fragment } = React;
+
+// ─────────────────────────────────────────────────────────────────────
+// Constants & Storage
+// ─────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'stockbook_v1';
+
+const defaultData = () => ({
+  transactions: [],
+  dividends: [],
+  prices: {}, // { '2330': { price: 600, updatedAt: '2024-01-15' } }
+  names: {},  // { '2330': '台積電' }
+  settings: {
+    feeRate: 0.001425,    // 標準手續費率 0.1425%
+    feeDiscount: 1.0,     // 手續費折扣 (1.0 = 不折扣, 0.6 = 6折)
+    minFee: 20,           // 最低手續費
+    taxRate: 0.003,       // 證交稅率 0.3% (賣出時)
+    etfTaxRate: 0.001,    // ETF證交稅率 0.1%
+    theme: 'light'
+  }
+});
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultData();
+    const d = JSON.parse(raw);
+    const def = defaultData();
+    return {
+      transactions: d.transactions || [],
+      dividends: d.dividends || [],
+      prices: d.prices || {},
+      names: d.names || {},
+      settings: { ...def.settings, ...(d.settings || {}) }
+    };
+  } catch (e) {
+    console.warn('Load failed', e);
+    return defaultData();
+  }
+}
+
+function saveData(d) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+  } catch (e) {
+    console.warn('Save failed', e);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+
+const todayStr = () => {
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - tz).toISOString().slice(0, 10);
+};
+
+function fmtMoney(n, decimals = 0) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const sign = n < 0 ? '−' : '';
+  const abs = Math.abs(n);
+  const fixed = abs.toFixed(decimals);
+  const [int, dec] = fixed.split('.');
+  const withCommas = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return sign + withCommas + (dec ? '.' + dec : '');
+}
+
+function fmtPct(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const sign = n > 0 ? '+' : (n < 0 ? '−' : '');
+  return sign + Math.abs(n * 100).toFixed(2) + '%';
+}
+
+function fmtDate(s) {
+  if (!s) return '';
+  return s.replace(/-/g, '/');
+}
+
+function computeFee(shares, price, settings) {
+  const raw = Math.floor(shares * price * settings.feeRate * settings.feeDiscount);
+  return Math.max(raw, settings.minFee);
+}
+
+function computeTax(shares, price, settings, isETF = false) {
+  const rate = isETF ? settings.etfTaxRate : settings.taxRate;
+  return Math.floor(shares * price * rate);
+}
+
+// Compute holdings using moving-average cost
+function computeHoldings(transactions, dividends, prices, names) {
+  const events = [
+    ...transactions.map(t => ({ ...t, _kind: 'tx' })),
+    ...dividends
+      .filter(d => d.divType === 'stock')
+      .map(d => ({ ...d, _kind: 'stockdiv' }))
+  ].sort((a, b) => {
+    const dc = a.date.localeCompare(b.date);
+    if (dc !== 0) return dc;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+
+  const map = {};
+  for (const e of events) {
+    if (!map[e.symbol]) {
+      map[e.symbol] = {
+        symbol: e.symbol,
+        name: e.name || names[e.symbol] || '',
+        shares: 0,
+        totalCost: 0,
+        realized: 0,
+        totalCashDiv: 0,
+        totalStockDiv: 0,
+        txCount: 0
+      };
+    }
+    const h = map[e.symbol];
+    if (e.name) h.name = e.name;
+
+    if (e._kind === 'tx') {
+      h.txCount++;
+      if (e.type === 'buy') {
+        const cost = e.shares * e.price + (e.fee || 0);
+        h.shares += e.shares;
+        h.totalCost += cost;
+      } else {
+        if (h.shares > 0) {
+          const sellShares = Math.min(e.shares, h.shares);
+          const avgCost = h.totalCost / h.shares;
+          const costRemoved = avgCost * sellShares;
+          const proceeds = e.shares * e.price - (e.fee || 0) - (e.tax || 0);
+          h.realized += proceeds - costRemoved;
+          h.totalCost -= costRemoved;
+          h.shares -= sellShares;
+          if (h.shares < 0.0001) h.shares = 0;
+          if (h.totalCost < 0.0001) h.totalCost = 0;
+        }
+      }
+    } else {
+      // stock dividend: shares ↑, cost basis unchanged
+      h.shares += e.shares;
+      h.totalStockDiv += e.shares;
+    }
+  }
+
+  // Add cash dividends
+  for (const d of dividends) {
+    if (d.divType === 'cash') {
+      if (!map[d.symbol]) {
+        map[d.symbol] = {
+          symbol: d.symbol,
+          name: d.name || names[d.symbol] || '',
+          shares: 0, totalCost: 0, realized: 0,
+          totalCashDiv: 0, totalStockDiv: 0, txCount: 0
+        };
+      }
+      map[d.symbol].totalCashDiv += d.amount;
+    }
+  }
+
+  return Object.values(map).map(h => {
+    const avgCost = h.shares > 0 ? h.totalCost / h.shares : 0;
+    const cur = (prices[h.symbol] && prices[h.symbol].price) || 0;
+    const marketValue = h.shares * cur;
+    const unrealizedPL = marketValue - h.totalCost;
+    const unrealizedPLPct = h.totalCost > 0 ? unrealizedPL / h.totalCost : 0;
+    const totalReturn = h.realized + unrealizedPL + h.totalCashDiv;
+    return {
+      ...h,
+      avgCost,
+      currentPrice: cur,
+      priceUpdatedAt: prices[h.symbol] ? prices[h.symbol].updatedAt : null,
+      marketValue,
+      unrealizedPL,
+      unrealizedPLPct,
+      totalReturn
+    };
+  }).sort((a, b) => b.marketValue - a.marketValue);
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Icons (inline SVG)
+// ─────────────────────────────────────────────────────────────────────
+const Icon = ({ name, size = 18 }) => {
+  const paths = {
+    plus: <path d="M12 5v14m-7-7h14" strokeWidth="2" strokeLinecap="round" />,
+    sun: <Fragment><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" strokeWidth="2" strokeLinecap="round" /></Fragment>,
+    moon: <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />,
+    edit: <Fragment><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" /></Fragment>,
+    trash: <Fragment><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /><path d="M10 11v6m4-6v6" /></Fragment>,
+    close: <path d="M18 6L6 18M6 6l12 12" strokeWidth="2" strokeLinecap="round" />,
+    download: <Fragment><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><path d="M7 10l5 5 5-5M12 15V3" strokeLinecap="round" strokeLinejoin="round" /></Fragment>,
+    upload: <Fragment><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><path d="M17 8l-5-5-5 5M12 3v12" strokeLinecap="round" strokeLinejoin="round" /></Fragment>,
+    check: <path d="M20 6L9 17l-5-5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />,
+    chart: <Fragment><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></Fragment>,
+    refresh: <Fragment><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" /></Fragment>
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {paths[name]}
+    </svg>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────
+// UI components
+// ─────────────────────────────────────────────────────────────────────
+function Modal({ title, onClose, children, footer }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [onClose]);
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <div className="modal-title">{title}</div>
+          <button className="modal-close" onClick={onClose} aria-label="關閉"><Icon name="close" size={20} /></button>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+function ConfirmModal({ title, message, onConfirm, onClose, danger }) {
+  return (
+    <Modal title={title} onClose={onClose} footer={
+      <Fragment>
+        <button className="btn btn-ghost" onClick={onClose}>取消</button>
+        <button className={"btn " + (danger ? "btn-danger" : "btn-primary")} onClick={() => { onConfirm(); onClose(); }}>確認</button>
+      </Fragment>
+    }>
+      <p style={{ color: 'var(--text-muted)', fontSize: 14, lineHeight: 1.6 }}>{message}</p>
+    </Modal>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Forms
+// ─────────────────────────────────────────────────────────────────────
+function TransactionForm({ initial, settings, onSave, onClose }) {
+  const [type, setType] = useState(initial?.type || 'buy');
+  const [symbol, setSymbol] = useState(initial?.symbol || '');
+  const [name, setName] = useState(initial?.name || '');
+  const [date, setDate] = useState(initial?.date || todayStr());
+  const [shares, setShares] = useState(initial?.shares?.toString() || '');
+  const [price, setPrice] = useState(initial?.price?.toString() || '');
+  const [feeManual, setFeeManual] = useState(initial?.feeManual || false);
+  const [fee, setFee] = useState(initial?.fee?.toString() || '');
+  const [taxManual, setTaxManual] = useState(initial?.taxManual || false);
+  const [tax, setTax] = useState(initial?.tax?.toString() || '');
+  const [isETF, setIsETF] = useState(initial?.isETF || false);
+  const [note, setNote] = useState(initial?.note || '');
+
+  const sharesN = parseFloat(shares) || 0;
+  const priceN = parseFloat(price) || 0;
+
+  const computedFee = useMemo(() => {
+    if (sharesN > 0 && priceN > 0) return computeFee(sharesN, priceN, settings);
+    return 0;
+  }, [sharesN, priceN, settings]);
+
+  const computedTax = useMemo(() => {
+    if (type === 'sell' && sharesN > 0 && priceN > 0) {
+      return computeTax(sharesN, priceN, settings, isETF);
+    }
+    return 0;
+  }, [type, sharesN, priceN, settings, isETF]);
+
+  const finalFee = feeManual ? (parseFloat(fee) || 0) : computedFee;
+  const finalTax = type === 'sell' ? (taxManual ? (parseFloat(tax) || 0) : computedTax) : 0;
+
+  const total = useMemo(() => {
+    if (type === 'buy') return sharesN * priceN + finalFee;
+    return sharesN * priceN - finalFee - finalTax;
+  }, [type, sharesN, priceN, finalFee, finalTax]);
+
+  const valid = symbol.trim() && sharesN > 0 && priceN > 0 && date;
+
+  const submit = () => {
+    if (!valid) return;
+    onSave({
+      id: initial?.id || uid(),
+      createdAt: initial?.createdAt || Date.now(),
+      type,
+      symbol: symbol.trim().toUpperCase(),
+      name: name.trim(),
+      date,
+      shares: sharesN,
+      price: priceN,
+      fee: finalFee,
+      feeManual,
+      tax: finalTax,
+      taxManual,
+      isETF,
+      note: note.trim()
+    });
+    onClose();
+  };
+
+  return (
+    <Modal
+      title={initial ? '編輯交易' : '新增交易'}
+      onClose={onClose}
+      footer={
+        <Fragment>
+          <button className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button className="btn btn-primary" onClick={submit} disabled={!valid} style={{opacity: valid ? 1 : 0.5}}>
+            <Icon name="check" size={16} /> 儲存
+          </button>
+        </Fragment>
+      }
+    >
+      <div className="field">
+        <label className="field-label">交易類型</label>
+        <div className="toggle-group">
+          <button type="button"
+            className={"toggle-btn buy " + (type === 'buy' ? 'active' : '')}
+            onClick={() => setType('buy')}>買進</button>
+          <button type="button"
+            className={"toggle-btn sell " + (type === 'sell' ? 'active' : '')}
+            onClick={() => setType('sell')}>賣出</button>
+        </div>
+      </div>
+
+      <div className="field-row">
+        <div className="field">
+          <label className="field-label">股票代號 *</label>
+          <input className="field-input mono" value={symbol}
+            onChange={e => setSymbol(e.target.value)}
+            placeholder="例：2330" autoFocus />
+        </div>
+        <div className="field">
+          <label className="field-label">股票名稱</label>
+          <input className="field-input" value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="例：台積電" />
+        </div>
+      </div>
+
+      <div className="field">
+        <label className="field-label">交易日期 *</label>
+        <input type="date" className="field-input" value={date}
+          onChange={e => setDate(e.target.value)} />
+      </div>
+
+      <div className="field-row">
+        <div className="field">
+          <label className="field-label">股數 *</label>
+          <input type="number" inputMode="numeric" className="field-input" value={shares}
+            onChange={e => setShares(e.target.value)}
+            placeholder="例：1000" min="0" step="1" />
+        </div>
+        <div className="field">
+          <label className="field-label">成交價 *</label>
+          <input type="number" inputMode="decimal" className="field-input" value={price}
+            onChange={e => setPrice(e.target.value)}
+            placeholder="例：600" min="0" step="0.01" />
+        </div>
+      </div>
+
+      <div className="field">
+        <label className="field-label" style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <span>手續費</span>
+          <label style={{display:'flex',gap:6,alignItems:'center',fontSize:12,fontWeight:400,cursor:'pointer'}}>
+            <input type="checkbox" checked={feeManual}
+              onChange={e => setFeeManual(e.target.checked)} />
+            手動輸入
+          </label>
+        </label>
+        {feeManual ? (
+          <input type="number" inputMode="numeric" className="field-input" value={fee}
+            onChange={e => setFee(e.target.value)} min="0" step="1" />
+        ) : (
+          <div className="field-hint calc">
+            自動計算：{fmtMoney(computedFee)} 元（{(settings.feeRate*100).toFixed(4)}% × {settings.feeDiscount}折扣，最低 {settings.minFee} 元）
+          </div>
+        )}
+      </div>
+
+      {type === 'sell' && (
+        <div className="field">
+          <label className="field-label" style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <span>證交稅</span>
+            <span style={{display:'flex',gap:14,alignItems:'center'}}>
+              <label style={{display:'flex',gap:6,alignItems:'center',fontSize:12,fontWeight:400,cursor:'pointer'}}>
+                <input type="checkbox" checked={isETF}
+                  onChange={e => setIsETF(e.target.checked)} />
+                ETF（0.1%）
+              </label>
+              <label style={{display:'flex',gap:6,alignItems:'center',fontSize:12,fontWeight:400,cursor:'pointer'}}>
+                <input type="checkbox" checked={taxManual}
+                  onChange={e => setTaxManual(e.target.checked)} />
+                手動輸入
+              </label>
+            </span>
+          </label>
+          {taxManual ? (
+            <input type="number" inputMode="numeric" className="field-input" value={tax}
+              onChange={e => setTax(e.target.value)} min="0" step="1" />
+          ) : (
+            <div className="field-hint calc">
+              自動計算：{fmtMoney(computedTax)} 元（{isETF ? '0.1% ETF稅率' : '0.3% 證交稅'}）
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="field">
+        <label className="field-label">備註</label>
+        <textarea className="field-textarea" value={note}
+          onChange={e => setNote(e.target.value)}
+          placeholder="投資決策、心得..." rows="2" />
+      </div>
+
+      {sharesN > 0 && priceN > 0 && (
+        <div style={{
+          marginTop: 8, padding: '12px 14px',
+          background: 'var(--card-2)', borderRadius: 8,
+          border: '1px solid var(--border)'
+        }}>
+          <div style={{fontSize: 11, color: 'var(--text-muted)', letterSpacing: '0.15em', textTransform: 'uppercase', fontFamily:'JetBrains Mono'}}>
+            {type === 'buy' ? '總成本' : '淨收入'}
+          </div>
+          <div className="serif num" style={{fontSize: 22, fontWeight: 700, marginTop: 2}}>
+            {fmtMoney(total)} 元
+          </div>
+          <div style={{fontSize: 12, color: 'var(--text-muted)', marginTop: 4}}>
+            {type === 'buy'
+              ? `成交 ${fmtMoney(sharesN * priceN)} + 手續費 ${fmtMoney(finalFee)}`
+              : `成交 ${fmtMoney(sharesN * priceN)} − 手續費 ${fmtMoney(finalFee)} − 證交稅 ${fmtMoney(finalTax)}`}
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function DividendForm({ initial, holdings, names, onSave, onClose }) {
+  const [divType, setDivType] = useState(initial?.divType || 'cash');
+  const [symbol, setSymbol] = useState(initial?.symbol || '');
+  const [name, setName] = useState(initial?.name || '');
+  const [date, setDate] = useState(initial?.date || todayStr());
+  const [perShare, setPerShare] = useState(initial?.perShare?.toString() || '');
+  const [shares, setShares] = useState(initial?.shares?.toString() || '');
+  const [amount, setAmount] = useState(initial?.amount?.toString() || '');
+  const [note, setNote] = useState(initial?.note || '');
+
+  const symbolN = symbol.trim().toUpperCase();
+  const heldShares = useMemo(() => {
+    const h = holdings.find(x => x.symbol === symbolN);
+    return h ? h.shares : 0;
+  }, [symbolN, holdings]);
+
+  const perShareN = parseFloat(perShare) || 0;
+  const sharesN = parseFloat(shares) || 0;
+  const amountN = parseFloat(amount) || 0;
+
+  // For cash: amount = perShare × shares
+  const computedAmount = useMemo(() => {
+    if (divType === 'cash' && perShareN > 0 && sharesN > 0) return Math.floor(perShareN * sharesN);
+    return 0;
+  }, [divType, perShareN, sharesN]);
+
+  // For stock: shares received = perShare × held shares / 10 (in TW, 配股率 e.g. 2元 = 200股 per 1000 held)
+  const computedStockShares = useMemo(() => {
+    if (divType === 'stock' && perShareN > 0 && sharesN > 0) {
+      return Math.floor((perShareN / 10) * sharesN);
+    }
+    return 0;
+  }, [divType, perShareN, sharesN]);
+
+  // Auto-fill held shares when symbol entered
+  useEffect(() => {
+    if (heldShares > 0 && !shares) setShares(heldShares.toString());
+    if (symbolN && names[symbolN] && !name) setName(names[symbolN]);
+  }, [symbolN, heldShares]);
+
+  const valid = symbolN && date && perShareN > 0 && sharesN > 0;
+
+  const submit = () => {
+    if (!valid) return;
+    const finalAmount = divType === 'cash' ? (amountN || computedAmount) : 0;
+    const finalStockShares = divType === 'stock' ? (computedStockShares) : 0;
+
+    onSave({
+      id: initial?.id || uid(),
+      createdAt: initial?.createdAt || Date.now(),
+      divType,
+      symbol: symbolN,
+      name: name.trim(),
+      date,
+      perShare: perShareN,
+      heldShares: sharesN,
+      amount: finalAmount,
+      shares: finalStockShares,
+      note: note.trim()
+    });
+    onClose();
+  };
+
+  return (
+    <Modal
+      title={initial ? '編輯股利' : '新增股利'}
+      onClose={onClose}
+      footer={
+        <Fragment>
+          <button className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button className="btn btn-primary" onClick={submit} disabled={!valid} style={{opacity: valid ? 1 : 0.5}}>
+            <Icon name="check" size={16} /> 儲存
+          </button>
+        </Fragment>
+      }
+    >
+      <div className="field">
+        <label className="field-label">股利類型</label>
+        <div className="toggle-group">
+          <button type="button"
+            className={"toggle-btn " + (divType === 'cash' ? 'active' : '')}
+            onClick={() => setDivType('cash')}>現金股利</button>
+          <button type="button"
+            className={"toggle-btn " + (divType === 'stock' ? 'active' : '')}
+            onClick={() => setDivType('stock')}>股票股利</button>
+        </div>
+      </div>
+
+      <div className="field-row">
+        <div className="field">
+          <label className="field-label">股票代號 *</label>
+          <input className="field-input mono" value={symbol}
+            onChange={e => setSymbol(e.target.value)}
+            placeholder="例：2330" autoFocus />
+        </div>
+        <div className="field">
+          <label className="field-label">股票名稱</label>
+          <input className="field-input" value={name}
+            onChange={e => setName(e.target.value)} />
+        </div>
+      </div>
+
+      <div className="field">
+        <label className="field-label">除息/除權日 *</label>
+        <input type="date" className="field-input" value={date}
+          onChange={e => setDate(e.target.value)} />
+      </div>
+
+      <div className="field-row">
+        <div className="field">
+          <label className="field-label">每股 {divType === 'cash' ? '配息' : '配股'} (元) *</label>
+          <input type="number" inputMode="decimal" className="field-input" value={perShare}
+            onChange={e => setPerShare(e.target.value)}
+            placeholder={divType === 'cash' ? "例：4.0" : "例：1.0"}
+            min="0" step="0.0001" />
+        </div>
+        <div className="field">
+          <label className="field-label">持有股數 *</label>
+          <input type="number" inputMode="numeric" className="field-input" value={shares}
+            onChange={e => setShares(e.target.value)}
+            placeholder="例：1000" min="0" step="1" />
+          {heldShares > 0 && parseFloat(shares) !== heldShares && (
+            <div className="field-hint">目前持有：{fmtMoney(heldShares)} 股
+              <button type="button" onClick={() => setShares(heldShares.toString())}
+                style={{marginLeft:6,color:'var(--accent)',fontSize:12}}>套用</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {divType === 'cash' && (
+        <div className="field">
+          <label className="field-label">實領現金 (元)</label>
+          <input type="number" inputMode="numeric" className="field-input" value={amount}
+            onChange={e => setAmount(e.target.value)}
+            placeholder={`留空使用計算值：${fmtMoney(computedAmount)}`}
+            min="0" step="1" />
+          {computedAmount > 0 && (
+            <div className="field-hint calc">計算值：{fmtMoney(perShareN)} × {fmtMoney(sharesN)} 股 = {fmtMoney(computedAmount)} 元</div>
+          )}
+        </div>
+      )}
+
+      {divType === 'stock' && computedStockShares > 0 && (
+        <div className="field-hint calc" style={{marginTop:-8,marginBottom:16}}>
+          配股：{fmtMoney(perShareN, 2)} 元 × {fmtMoney(sharesN)} 股 ÷ 10元面額 = {fmtMoney(computedStockShares)} 股
+        </div>
+      )}
+
+      <div className="field">
+        <label className="field-label">備註</label>
+        <textarea className="field-textarea" value={note}
+          onChange={e => setNote(e.target.value)} rows="2" />
+      </div>
+    </Modal>
+  );
+}
+
+function PriceForm({ symbol, name, current, onSave, onClose }) {
+  const [price, setPrice] = useState(current?.toString() || '');
+  const valid = parseFloat(price) > 0;
+
+  return (
+    <Modal
+      title={`更新現價 · ${symbol}`}
+      onClose={onClose}
+      footer={
+        <Fragment>
+          <button className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button className="btn btn-primary" onClick={() => { onSave(parseFloat(price)); onClose(); }} disabled={!valid} style={{opacity: valid ? 1 : 0.5}}>
+            <Icon name="check" size={16} /> 更新
+          </button>
+        </Fragment>
+      }
+    >
+      <div style={{marginBottom:16, fontSize:14, color:'var(--text-muted)'}}>
+        {name && <span>{name}（{symbol}）</span>}
+      </div>
+      <div className="field">
+        <label className="field-label">最新成交價 *</label>
+        <input type="number" inputMode="decimal" className="field-input" value={price}
+          autoFocus onChange={e => setPrice(e.target.value)}
+          min="0" step="0.01" />
+        <div className="field-hint">提示：可至證交所網站或券商 App 查詢即時價</div>
+      </div>
+    </Modal>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Views
+// ─────────────────────────────────────────────────────────────────────
+function HoldingsView({ holdings, onEditPrice, onAddTx }) {
+  const active = holdings.filter(h => h.shares > 0);
+  if (active.length === 0) {
+    return (
+      <div className="empty" style={{background:'var(--card)', border:'1px solid var(--border)', borderRadius:14}}>
+        <div className="empty-icon">持</div>
+        <div className="empty-title">尚未有持股</div>
+        <div style={{fontSize:14, marginTop:6, marginBottom:16}}>新增買進交易後，持股會自動出現在這裡</div>
+        <button className="btn btn-primary" onClick={onAddTx}>
+          <Icon name="plus" size={16} /> 新增交易
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>標的</th>
+            <th className="right">股數</th>
+            <th className="right">均價</th>
+            <th className="right">現價</th>
+            <th className="right">市值</th>
+            <th className="right">未實現損益</th>
+            <th className="right">報酬率</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {active.map(h => (
+            <tr key={h.symbol}>
+              <td data-label="標的">
+                <div className="symbol">{h.symbol}</div>
+                <div className="stock-name">{h.name || '—'}</div>
+              </td>
+              <td className="right num" data-label="股數">{fmtMoney(h.shares)}</td>
+              <td className="right num" data-label="均價">{fmtMoney(h.avgCost, 2)}</td>
+              <td className="right" data-label="現價">
+                <button className="icon-btn" onClick={() => onEditPrice(h)}
+                  style={{padding:'4px 10px', width:'auto', height:'auto', borderRadius:6,
+                    background: h.currentPrice ? 'transparent' : 'var(--card-2)',
+                    border: h.currentPrice ? 'none' : '1px dashed var(--border-strong)'}}>
+                  <span className="num" style={{fontWeight:600}}>
+                    {h.currentPrice ? fmtMoney(h.currentPrice, 2) : '點此更新'}
+                  </span>
+                </button>
+              </td>
+              <td className="right num" data-label="市值">{h.currentPrice ? fmtMoney(h.marketValue) : '—'}</td>
+              <td className={"right num " + (h.unrealizedPL > 0 ? 'up' : h.unrealizedPL < 0 ? 'down' : 'flat')} data-label="未實現損益">
+                {h.currentPrice ? (h.unrealizedPL > 0 ? '+' : '') + fmtMoney(h.unrealizedPL) : '—'}
+              </td>
+              <td className={"right num " + (h.unrealizedPL > 0 ? 'up' : h.unrealizedPL < 0 ? 'down' : 'flat')} data-label="報酬率">
+                {h.currentPrice ? fmtPct(h.unrealizedPLPct) : '—'}
+              </td>
+              <td className="right" data-label="">
+                <button className="icon-btn" onClick={() => onEditPrice(h)} title="更新現價">
+                  <Icon name="refresh" size={16} />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TransactionsView({ transactions, onEdit, onDelete }) {
+  const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt||0) - (a.createdAt||0));
+
+  if (sorted.length === 0) {
+    return (
+      <div className="empty" style={{background:'var(--card)', border:'1px solid var(--border)', borderRadius:14}}>
+        <div className="empty-icon">易</div>
+        <div className="empty-title">尚無交易紀錄</div>
+        <div style={{fontSize:14, marginTop:6}}>點選右上角 + 開始記錄</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>類型</th>
+            <th>標的</th>
+            <th className="right">股數</th>
+            <th className="right">成交價</th>
+            <th className="right">手續費</th>
+            <th className="right">證交稅</th>
+            <th className="right">總額</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map(t => {
+            const total = t.type === 'buy' ? t.shares * t.price + (t.fee || 0) : t.shares * t.price - (t.fee || 0) - (t.tax || 0);
+            return (
+              <tr key={t.id}>
+                <td data-label="日期" className="num">{fmtDate(t.date)}</td>
+                <td data-label="類型">
+                  <span className={"tx-type " + t.type}>{t.type === 'buy' ? '買進' : '賣出'}</span>
+                </td>
+                <td data-label="標的">
+                  <div className="symbol">{t.symbol}</div>
+                  <div className="stock-name">{t.name || '—'}</div>
+                </td>
+                <td className="right num" data-label="股數">{fmtMoney(t.shares)}</td>
+                <td className="right num" data-label="成交價">{fmtMoney(t.price, 2)}</td>
+                <td className="right num" data-label="手續費">{fmtMoney(t.fee || 0)}</td>
+                <td className="right num" data-label="證交稅">{t.type === 'sell' ? fmtMoney(t.tax || 0) : '—'}</td>
+                <td className="right num" data-label="總額" style={{fontWeight:600}}>{fmtMoney(total)}</td>
+                <td className="right" data-label="">
+                  <button className="icon-btn" onClick={() => onEdit(t)} title="編輯">
+                    <Icon name="edit" size={15} />
+                  </button>
+                  <button className="icon-btn danger" onClick={() => onDelete(t)} title="刪除">
+                    <Icon name="trash" size={15} />
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {sorted[0]?.note && (
+        <div style={{padding:'12px 16px', borderTop:'1px solid var(--border)', fontSize:12, color:'var(--text-muted)'}}>
+          備註：交易若有備註，將顯示於詳細頁
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DividendsView({ dividends, onEdit, onDelete }) {
+  const sorted = [...dividends].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt||0) - (a.createdAt||0));
+
+  if (sorted.length === 0) {
+    return (
+      <div className="empty" style={{background:'var(--card)', border:'1px solid var(--border)', borderRadius:14}}>
+        <div className="empty-icon">息</div>
+        <div className="empty-title">尚無股利紀錄</div>
+        <div style={{fontSize:14, marginTop:6}}>記錄現金股利或股票股利</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>除息日</th>
+            <th>類型</th>
+            <th>標的</th>
+            <th className="right">每股</th>
+            <th className="right">持有股數</th>
+            <th className="right">獲配</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map(d => (
+            <tr key={d.id}>
+              <td data-label="除息日" className="num">{fmtDate(d.date)}</td>
+              <td data-label="類型">
+                <span className={"tx-type " + d.divType}>
+                  {d.divType === 'cash' ? '現金股利' : '股票股利'}
+                </span>
+              </td>
+              <td data-label="標的">
+                <div className="symbol">{d.symbol}</div>
+                <div className="stock-name">{d.name || '—'}</div>
+              </td>
+              <td className="right num" data-label="每股">{fmtMoney(d.perShare, 4)} 元</td>
+              <td className="right num" data-label="持有股數">{fmtMoney(d.heldShares)}</td>
+              <td className="right num" data-label="獲配" style={{fontWeight:600}}>
+                {d.divType === 'cash' ? fmtMoney(d.amount) + ' 元' : fmtMoney(d.shares) + ' 股'}
+              </td>
+              <td className="right" data-label="">
+                <button className="icon-btn" onClick={() => onEdit(d)} title="編輯">
+                  <Icon name="edit" size={15} />
+                </button>
+                <button className="icon-btn danger" onClick={() => onDelete(d)} title="刪除">
+                  <Icon name="trash" size={15} />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RealizedView({ holdings }) {
+  const realized = holdings.filter(h => Math.abs(h.realized) > 0.01);
+  const totalRealized = realized.reduce((s, h) => s + h.realized, 0);
+  const totalCashDiv = holdings.reduce((s, h) => s + h.totalCashDiv, 0);
+
+  if (realized.length === 0 && totalCashDiv === 0) {
+    return (
+      <div className="empty" style={{background:'var(--card)', border:'1px solid var(--border)', borderRadius:14}}>
+        <div className="empty-icon">實</div>
+        <div className="empty-title">尚無已實現損益</div>
+        <div style={{fontSize:14, marginTop:6}}>賣出持股或領取現金股利後，會在此累計</div>
+      </div>
+    );
+  }
+
+  return (
+    <Fragment>
+      <div className="stats-grid" style={{gridTemplateColumns:'repeat(auto-fit, minmax(200px, 1fr))'}}>
+        <div className="stat-card highlighted">
+          <div className="stat-label">已實現損益</div>
+          <div className={"stat-value " + (totalRealized > 0 ? 'up' : totalRealized < 0 ? 'down' : 'flat')}>
+            {totalRealized >= 0 ? '+' : ''}{fmtMoney(totalRealized)}
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">累積現金股利</div>
+          <div className="stat-value up">{fmtMoney(totalCashDiv)}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">已實現總收益</div>
+          <div className={"stat-value " + ((totalRealized + totalCashDiv) >= 0 ? 'up' : 'down')}>
+            {(totalRealized + totalCashDiv) >= 0 ? '+' : ''}{fmtMoney(totalRealized + totalCashDiv)}
+          </div>
+        </div>
+      </div>
+
+      <div className="section-title">分標的明細</div>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>標的</th>
+              <th className="right">已實現價差</th>
+              <th className="right">現金股利</th>
+              <th className="right">股票股利</th>
+              <th className="right">合計</th>
+            </tr>
+          </thead>
+          <tbody>
+            {holdings
+              .filter(h => Math.abs(h.realized) > 0.01 || h.totalCashDiv > 0 || h.totalStockDiv > 0)
+              .sort((a, b) => (b.realized + b.totalCashDiv) - (a.realized + a.totalCashDiv))
+              .map(h => (
+                <tr key={h.symbol}>
+                  <td data-label="標的">
+                    <div className="symbol">{h.symbol}</div>
+                    <div className="stock-name">{h.name || '—'}</div>
+                  </td>
+                  <td className={"right num " + (h.realized > 0 ? 'up' : h.realized < 0 ? 'down' : 'flat')} data-label="已實現價差">
+                    {h.realized !== 0 ? (h.realized > 0 ? '+' : '') + fmtMoney(h.realized) : '—'}
+                  </td>
+                  <td className="right num up" data-label="現金股利">
+                    {h.totalCashDiv > 0 ? '+' + fmtMoney(h.totalCashDiv) : '—'}
+                  </td>
+                  <td className="right num" data-label="股票股利">
+                    {h.totalStockDiv > 0 ? fmtMoney(h.totalStockDiv) + ' 股' : '—'}
+                  </td>
+                  <td className={"right num " + ((h.realized + h.totalCashDiv) > 0 ? 'up' : (h.realized + h.totalCashDiv) < 0 ? 'down' : 'flat')} data-label="合計" style={{fontWeight:600}}>
+                    {(h.realized + h.totalCashDiv) >= 0 ? '+' : ''}{fmtMoney(h.realized + h.totalCashDiv)}
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </Fragment>
+  );
+}
+
+function PortfolioPie({ holdings }) {
+  const active = holdings.filter(h => h.shares > 0 && h.marketValue > 0);
+  const total = active.reduce((s, h) => s + h.marketValue, 0);
+  if (active.length === 0 || total === 0) return null;
+
+  const colors = ['#B8463A', '#B8893A', '#3F6B30', '#3A6B7B', '#6B3A7B', '#7B3A4F', '#3A7B6B', '#D4A55A', '#8B5A3C', '#5C7B3A'];
+
+  let cumAngle = -Math.PI / 2;
+  const slices = active.slice(0, 10).map((h, i) => {
+    const pct = h.marketValue / total;
+    const angle = pct * 2 * Math.PI;
+    const x1 = 80 + 70 * Math.cos(cumAngle);
+    const y1 = 80 + 70 * Math.sin(cumAngle);
+    const x2 = 80 + 70 * Math.cos(cumAngle + angle);
+    const y2 = 80 + 70 * Math.sin(cumAngle + angle);
+    const large = angle > Math.PI ? 1 : 0;
+    const path = `M 80 80 L ${x1} ${y1} A 70 70 0 ${large} 1 ${x2} ${y2} Z`;
+    const result = { path, color: colors[i % colors.length], pct, h };
+    cumAngle += angle;
+    return result;
+  });
+
+  return (
+    <div className="chart-card">
+      <div className="chart-title">
+        <span>持股配置</span>
+        <span style={{fontSize:12, color:'var(--text-muted)', fontWeight:400}}>共 {active.length} 檔</span>
+      </div>
+      <div style={{display:'flex', gap:24, alignItems:'center', flexWrap:'wrap'}}>
+        <svg viewBox="0 0 160 160" style={{width:160, height:160, flexShrink:0}}>
+          <circle cx="80" cy="80" r="70" fill="var(--card-2)" />
+          {slices.map((s, i) => (
+            <path key={i} d={s.path} fill={s.color} stroke="var(--card)" strokeWidth="1.5" />
+          ))}
+          <circle cx="80" cy="80" r="38" fill="var(--card)" />
+          <text x="80" y="76" textAnchor="middle" fontSize="9" fill="var(--text-muted)" fontFamily="JetBrains Mono" letterSpacing="0.1em">TOTAL</text>
+          <text x="80" y="92" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--text)" fontFamily="Noto Serif TC" fontVariant="tabular-nums">
+            {total >= 1000000 ? (total/1000000).toFixed(2) + 'M' : total >= 10000 ? (total/10000).toFixed(1) + '萬' : fmtMoney(total)}
+          </text>
+        </svg>
+        <div style={{flex:1, minWidth:200}}>
+          {slices.map((s, i) => (
+            <div key={i} style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'4px 0', fontSize:13}}>
+              <div style={{display:'flex', alignItems:'center', gap:8, minWidth:0, flex:1}}>
+                <span style={{display:'inline-block', width:10, height:10, background:s.color, borderRadius:2, flexShrink:0}}></span>
+                <span className="symbol" style={{fontSize:12}}>{s.h.symbol}</span>
+                <span style={{color:'var(--text-muted)', fontSize:12, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{s.h.name}</span>
+              </div>
+              <span className="num" style={{fontSize:12, color:'var(--text-muted)', flexShrink:0}}>
+                {(s.pct * 100).toFixed(1)}%
+              </span>
+            </div>
+          ))}
+          {active.length > 10 && (
+            <div style={{fontSize:12, color:'var(--text-faint)', marginTop:4}}>...另 {active.length - 10} 檔</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsView({ settings, onSettingsChange, onExport, onImport, onReset, theme, onToggleTheme }) {
+  const update = (key, val) => onSettingsChange({ ...settings, [key]: val });
+
+  return (
+    <Fragment>
+      <div className="settings-card">
+        <div className="settings-card-title">手續費與稅率</div>
+        <div className="settings-card-desc">依台股慣例預設，可依券商方案調整</div>
+
+        <div className="field-row-3">
+          <div className="field">
+            <label className="field-label">手續費率 (%)</label>
+            <input type="number" className="field-input" value={settings.feeRate * 100}
+              onChange={e => update('feeRate', (parseFloat(e.target.value) || 0) / 100)}
+              min="0" step="0.0001" />
+            <div className="field-hint">標準 0.1425%</div>
+          </div>
+          <div className="field">
+            <label className="field-label">手續費折扣</label>
+            <input type="number" className="field-input" value={settings.feeDiscount}
+              onChange={e => update('feeDiscount', parseFloat(e.target.value) || 1.0)}
+              min="0" max="1" step="0.01" />
+            <div className="field-hint">如 6 折填 0.6</div>
+          </div>
+          <div className="field">
+            <label className="field-label">最低手續費</label>
+            <input type="number" className="field-input" value={settings.minFee}
+              onChange={e => update('minFee', parseFloat(e.target.value) || 0)}
+              min="0" step="1" />
+            <div className="field-hint">通常 20 元</div>
+          </div>
+        </div>
+
+        <div className="field-row">
+          <div className="field">
+            <label className="field-label">證交稅率 (%)</label>
+            <input type="number" className="field-input" value={settings.taxRate * 100}
+              onChange={e => update('taxRate', (parseFloat(e.target.value) || 0) / 100)}
+              min="0" step="0.001" />
+            <div className="field-hint">一般股票 0.3%（賣出）</div>
+          </div>
+          <div className="field">
+            <label className="field-label">ETF 證交稅率 (%)</label>
+            <input type="number" className="field-input" value={settings.etfTaxRate * 100}
+              onChange={e => update('etfTaxRate', (parseFloat(e.target.value) || 0) / 100)}
+              min="0" step="0.001" />
+            <div className="field-hint">ETF 0.1%（賣出）</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="settings-card">
+        <div className="settings-card-title">外觀</div>
+        <div className="settings-card-desc">深色模式適合夜間查看</div>
+        <button className="btn btn-ghost" onClick={onToggleTheme}>
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+          切換為{theme === 'dark' ? '淺色' : '深色'}模式
+        </button>
+      </div>
+
+      <div className="settings-card">
+        <div className="settings-card-title">資料備份</div>
+        <div className="settings-card-desc">定期匯出 JSON 檔以防遺失，或在其他裝置匯入</div>
+        <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+          <button className="btn btn-ghost" onClick={onExport}>
+            <Icon name="download" size={16} /> 匯出資料 (JSON)
+          </button>
+          <button className="btn btn-ghost" onClick={onImport}>
+            <Icon name="upload" size={16} /> 匯入資料
+          </button>
+        </div>
+      </div>
+
+      <div className="settings-card" style={{borderColor:'var(--accent-soft)'}}>
+        <div className="settings-card-title">危險區域</div>
+        <div className="settings-card-desc">清除所有交易、股利、現價與設定，無法復原</div>
+        <button className="btn btn-danger" onClick={onReset}>
+          <Icon name="trash" size={16} /> 重設所有資料
+        </button>
+      </div>
+
+      <div style={{textAlign:'center', padding:'32px 16px', color:'var(--text-faint)', fontSize:12}}>
+        <div style={{fontFamily:'JetBrains Mono', letterSpacing:'0.2em'}}>STOCKBOOK · v1.0</div>
+        <div style={{marginTop:6}}>所有資料儲存在您的裝置中，不會傳送至任何伺服器</div>
+      </div>
+    </Fragment>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// App Root
+// ─────────────────────────────────────────────────────────────────────
+function App() {
+  const [data, setData] = useState(loadData);
+  const [tab, setTab] = useState('holdings');
+  const [showTxForm, setShowTxForm] = useState(false);
+  const [editingTx, setEditingTx] = useState(null);
+  const [showDivForm, setShowDivForm] = useState(false);
+  const [editingDiv, setEditingDiv] = useState(null);
+  const [editingPriceFor, setEditingPriceFor] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [toast, setToast] = useState('');
+
+  // Persist & theme
+  useEffect(() => { saveData(data); }, [data]);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', data.settings.theme);
+  }, [data.settings.theme]);
+
+  const flash = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2000);
+  };
+
+  // Computations
+  const holdings = useMemo(
+    () => computeHoldings(data.transactions, data.dividends, data.prices, data.names),
+    [data.transactions, data.dividends, data.prices, data.names]
+  );
+
+  const stats = useMemo(() => {
+    const active = holdings.filter(h => h.shares > 0);
+    const totalCost = active.reduce((s, h) => s + h.totalCost, 0);
+    const totalMarketValue = active.reduce((s, h) => s + h.marketValue, 0);
+    const totalUnrealized = active.reduce((s, h) => s + h.unrealizedPL, 0);
+    const totalRealized = holdings.reduce((s, h) => s + h.realized, 0);
+    const totalCashDiv = holdings.reduce((s, h) => s + h.totalCashDiv, 0);
+    const totalReturn = totalUnrealized + totalRealized + totalCashDiv;
+    const totalROI = totalCost > 0 ? totalUnrealized / totalCost : 0;
+    const hasCurrentPrices = active.every(h => h.currentPrice > 0);
+    return { totalCost, totalMarketValue, totalUnrealized, totalROI, totalRealized, totalCashDiv, totalReturn, activeCount: active.length, hasCurrentPrices };
+  }, [holdings]);
+
+  // Mutations
+  const saveTx = (tx) => {
+    setData(d => {
+      const exists = d.transactions.find(t => t.id === tx.id);
+      const newNames = { ...d.names };
+      if (tx.symbol && tx.name) newNames[tx.symbol] = tx.name;
+      return {
+        ...d,
+        transactions: exists
+          ? d.transactions.map(t => t.id === tx.id ? tx : t)
+          : [...d.transactions, tx],
+        names: newNames
+      };
+    });
+    flash(editingTx ? '交易已更新' : '交易已新增');
+    setEditingTx(null);
+  };
+
+  const deleteTx = (tx) => {
+    setData(d => ({ ...d, transactions: d.transactions.filter(t => t.id !== tx.id) }));
+    flash('交易已刪除');
+  };
+
+  const saveDiv = (div) => {
+    setData(d => {
+      const exists = d.dividends.find(x => x.id === div.id);
+      const newNames = { ...d.names };
+      if (div.symbol && div.name) newNames[div.symbol] = div.name;
+      return {
+        ...d,
+        dividends: exists
+          ? d.dividends.map(x => x.id === div.id ? div : x)
+          : [...d.dividends, div],
+        names: newNames
+      };
+    });
+    flash(editingDiv ? '股利已更新' : '股利已新增');
+    setEditingDiv(null);
+  };
+
+  const deleteDiv = (div) => {
+    setData(d => ({ ...d, dividends: d.dividends.filter(x => x.id !== div.id) }));
+    flash('股利已刪除');
+  };
+
+  const updatePrice = (symbol, price) => {
+    setData(d => ({
+      ...d,
+      prices: { ...d.prices, [symbol]: { price, updatedAt: todayStr() } }
+    }));
+    flash('現價已更新');
+  };
+
+  const updateSettings = (settings) => {
+    setData(d => ({ ...d, settings }));
+  };
+
+  const toggleTheme = () => {
+    setData(d => ({
+      ...d,
+      settings: { ...d.settings, theme: d.settings.theme === 'dark' ? 'light' : 'dark' }
+    }));
+  };
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stockbook-${todayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    flash('已匯出');
+  };
+
+  const importData = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!imported.transactions || !Array.isArray(imported.transactions)) throw new Error('Invalid');
+          setConfirm({
+            title: '匯入資料',
+            message: `將匯入 ${imported.transactions.length} 筆交易、${(imported.dividends||[]).length} 筆股利。原資料會被覆蓋，建議先匯出備份。`,
+            danger: true,
+            onConfirm: () => {
+              const def = defaultData();
+              setData({
+                transactions: imported.transactions || [],
+                dividends: imported.dividends || [],
+                prices: imported.prices || {},
+                names: imported.names || {},
+                settings: { ...def.settings, ...(imported.settings || {}) }
+              });
+              flash('已匯入');
+            }
+          });
+        } catch (e) {
+          alert('檔案格式錯誤');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  const resetAll = () => {
+    setConfirm({
+      title: '重設所有資料',
+      message: '所有交易、股利、現價、設定都會被刪除。此動作無法復原。',
+      danger: true,
+      onConfirm: () => {
+        setData(defaultData());
+        flash('已重設');
+      }
+    });
+  };
+
+  const tabs = [
+    { id: 'holdings', label: '持股', count: stats.activeCount },
+    { id: 'tx', label: '交易', count: data.transactions.length },
+    { id: 'div', label: '股利', count: data.dividends.length },
+    { id: 'realized', label: '已實現' },
+    { id: 'settings', label: '設定' }
+  ];
+
+  return (
+    <div className="app">
+      <div className="header">
+        <div className="brand">
+          <div className="brand-zh">台股帳本</div>
+          <div className="brand-en">Stockbook · Personal Edition</div>
+        </div>
+        <div className="header-actions">
+          <button className="btn-icon" onClick={toggleTheme} title="切換主題" aria-label="切換主題">
+            <Icon name={data.settings.theme === 'dark' ? 'sun' : 'moon'} size={18} />
+          </button>
+          <button className="btn btn-primary" onClick={() => { setEditingTx(null); setShowTxForm(true); }}>
+            <Icon name="plus" size={16} /> 新增交易
+          </button>
+        </div>
+      </div>
+
+      {tab === 'holdings' && (
+        <Fragment>
+          <div className="stats-grid">
+            <div className="stat-card highlighted">
+              <div className="stat-label">總市值</div>
+              <div className="stat-value num">
+                {stats.hasCurrentPrices && stats.totalMarketValue > 0 ? fmtMoney(stats.totalMarketValue) : '—'}
+              </div>
+              <div className="stat-sub">成本 {fmtMoney(stats.totalCost)} 元</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">未實現損益</div>
+              <div className={"stat-value num " + (stats.totalUnrealized > 0 ? 'up' : stats.totalUnrealized < 0 ? 'down' : 'flat')}>
+                {stats.hasCurrentPrices && stats.totalCost > 0 ? (stats.totalUnrealized >= 0 ? '+' : '') + fmtMoney(stats.totalUnrealized) : '—'}
+              </div>
+              <div className="stat-sub">
+                {stats.hasCurrentPrices && stats.totalCost > 0 ? fmtPct(stats.totalROI) : '請更新現價'}
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">已實現損益</div>
+              <div className={"stat-value num " + (stats.totalRealized > 0 ? 'up' : stats.totalRealized < 0 ? 'down' : 'flat')}>
+                {stats.totalRealized !== 0 ? (stats.totalRealized > 0 ? '+' : '') + fmtMoney(stats.totalRealized) : '—'}
+              </div>
+              <div className="stat-sub">含現金股利 {fmtMoney(stats.totalCashDiv)} 元</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">總投資績效</div>
+              <div className={"stat-value num " + (stats.totalReturn > 0 ? 'up' : stats.totalReturn < 0 ? 'down' : 'flat')}>
+                {stats.totalReturn !== 0 ? (stats.totalReturn > 0 ? '+' : '') + fmtMoney(stats.totalReturn) : '—'}
+              </div>
+              <div className="stat-sub">未實現 + 已實現 + 股利</div>
+            </div>
+          </div>
+        </Fragment>
+      )}
+
+      <div className="tabs" role="tablist">
+        {tabs.map(t => (
+          <button key={t.id}
+            className={"tab " + (tab === t.id ? 'active' : '')}
+            onClick={() => setTab(t.id)}
+            role="tab" aria-selected={tab === t.id}>
+            {t.label}
+            {typeof t.count === 'number' && t.count > 0 && <span className="count">{t.count}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'holdings' && (
+        <Fragment>
+          {stats.hasCurrentPrices && stats.activeCount > 0 && <PortfolioPie holdings={holdings} />}
+          <HoldingsView holdings={holdings}
+            onEditPrice={h => setEditingPriceFor(h)}
+            onAddTx={() => setShowTxForm(true)} />
+        </Fragment>
+      )}
+
+      {tab === 'tx' && (
+        <TransactionsView
+          transactions={data.transactions}
+          onEdit={t => { setEditingTx(t); setShowTxForm(true); }}
+          onDelete={t => setConfirm({
+            title: '刪除交易', danger: true,
+            message: `確定刪除 ${t.date} ${t.symbol} ${t.type === 'buy' ? '買進' : '賣出'} ${fmtMoney(t.shares)} 股？`,
+            onConfirm: () => deleteTx(t)
+          })}
+        />
+      )}
+
+      {tab === 'div' && (
+        <Fragment>
+          <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
+            <button className="btn btn-ghost" onClick={() => { setEditingDiv(null); setShowDivForm(true); }}>
+              <Icon name="plus" size={16} /> 新增股利
+            </button>
+          </div>
+          <DividendsView
+            dividends={data.dividends}
+            onEdit={d => { setEditingDiv(d); setShowDivForm(true); }}
+            onDelete={d => setConfirm({
+              title: '刪除股利', danger: true,
+              message: `確定刪除 ${d.date} ${d.symbol} 的${d.divType === 'cash' ? '現金' : '股票'}股利？`,
+              onConfirm: () => deleteDiv(d)
+            })}
+          />
+        </Fragment>
+      )}
+
+      {tab === 'realized' && <RealizedView holdings={holdings} />}
+
+      {tab === 'settings' && (
+        <SettingsView
+          settings={data.settings}
+          onSettingsChange={updateSettings}
+          onExport={exportData}
+          onImport={importData}
+          onReset={resetAll}
+          theme={data.settings.theme}
+          onToggleTheme={toggleTheme}
+        />
+      )}
+
+      {/* FAB on mobile */}
+      <button className="fab" onClick={() => { setEditingTx(null); setShowTxForm(true); }} aria-label="新增交易">
+        <Icon name="plus" size={24} />
+      </button>
+
+      {/* Modals */}
+      {showTxForm && (
+        <TransactionForm
+          initial={editingTx}
+          settings={data.settings}
+          onSave={saveTx}
+          onClose={() => { setShowTxForm(false); setEditingTx(null); }}
+        />
+      )}
+
+      {showDivForm && (
+        <DividendForm
+          initial={editingDiv}
+          holdings={holdings}
+          names={data.names}
+          onSave={saveDiv}
+          onClose={() => { setShowDivForm(false); setEditingDiv(null); }}
+        />
+      )}
+
+      {editingPriceFor && (
+        <PriceForm
+          symbol={editingPriceFor.symbol}
+          name={editingPriceFor.name}
+          current={editingPriceFor.currentPrice}
+          onSave={(price) => updatePrice(editingPriceFor.symbol, price)}
+          onClose={() => setEditingPriceFor(null)}
+        />
+      )}
+
+      {confirm && (
+        <ConfirmModal
+          title={confirm.title}
+          message={confirm.message}
+          danger={confirm.danger}
+          onConfirm={confirm.onConfirm}
+          onClose={() => setConfirm(null)}
+        />
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
